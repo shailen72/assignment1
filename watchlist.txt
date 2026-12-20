@@ -1,12 +1,10 @@
-# Tickers checked every hour for RSI alerts (one per line)
+# Tickers checked every 2 hours for RSI alerts (one per line)
 AMZU
-DRAM
 GGLL
-LYTE
 MSFU
-NVDA
 NVDL
 QQQ
+RAM
 SOXL
 SPXL
 TQQQ
