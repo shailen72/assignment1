@@ -33,7 +33,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh issue create \
-            --title "RSI alert $(TZ=America/New_York date '+%b %-d, %-I:%M %p ET')" \
+            --title "$(cat alerts/alert.md)" \
             --body-file alerts/alert.md \
             --assignee "${{ github.repository_owner }}"
 
