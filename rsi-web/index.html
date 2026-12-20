@@ -42,6 +42,11 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:t
 th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:left}
 thead th{font-size:13px;color:var(--mute);font-weight:600}
 .num{text-align:right}
+thead th{padding:0 4px}
+.sort{background:none;color:var(--mute);font:600 13px Inter,sans-serif;padding:6px;min-height:44px;width:100%;text-align:inherit;cursor:pointer}
+.sort:hover{color:var(--ink)}
+th[aria-sort=ascending] .sort,th[aria-sort=descending] .sort{color:var(--ink)}
+.arr{display:inline-block;width:1.1em;font-size:11px;text-align:center}
 tbody th button{background:none;color:var(--slate);font-weight:700;font-size:16px;padding:6px 0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
 .pill{display:inline-block;min-width:3.6em;text-align:center;font-weight:700;color:#fff;padding:3px 8px}
 .miss{color:var(--mute);text-align:right}
@@ -55,9 +60,9 @@ tbody th button{background:none;color:var(--slate);font-weight:700;font-size:16p
 <p class="sub">Hourly, daily and weekly RSI (14 periods) for your favorites, plus any stock you look up.</p>
 <section class="favs">
   <div class="fhead"><h2>My favorites</h2><span id="favtime" class="when"></span><button type="button" id="refresh">Refresh</button></div>
-  <table><thead><tr><th scope="col">Ticker</th><th scope="col" class="num">Price</th><th scope="col" class="num">Hourly</th><th scope="col" class="num">Daily</th><th scope="col" class="num">Weekly</th></tr></thead>
+  <table><thead><tr id="heads"><th scope="col"><button type="button" class="sort" data-c="0">Ticker<span class="arr" aria-hidden="true"></span></button></th><th scope="col" class="num"><button type="button" class="sort" data-c="1">Price<span class="arr" aria-hidden="true"></span></button></th><th scope="col" class="num"><button type="button" class="sort" data-c="2">Hourly<span class="arr" aria-hidden="true"></span></button></th><th scope="col" class="num"><button type="button" class="sort" data-c="3">Daily<span class="arr" aria-hidden="true"></span></button></th><th scope="col" class="num"><button type="button" class="sort" data-c="4">Weekly<span class="arr" aria-hidden="true"></span></button></th></tr></thead>
   <tbody id="favs"></tbody></table>
-  <p class="key"><span class="pill over">70+</span> overbought &nbsp; <span class="pill neutral">35–70</span> neutral &nbsp; <span class="pill under">under 35</span> oversold &nbsp;·&nbsp; Tap a ticker for its charts.</p>
+  <p class="key"><span class="pill over">70+</span> overbought &nbsp; <span class="pill neutral">35–70</span> neutral &nbsp; <span class="pill under">under 35</span> oversold &nbsp;·&nbsp; Tap a ticker for its charts, or a column heading to sort.</p>
 </section>
 <h2 class="look">Look up any stock</h2>
 <form id="f">
@@ -154,20 +159,56 @@ function getRSI(t){
 
 const FAV = ['AMZU','DRAM','GGLL','LYTE','MSFU','NVDA','NVDL','QQQ','SOXL','SPXL','TQQQ'];
 const cell = v => { if (v == null) return '<td class="num">—</td>'; const [txt, cls] = label(v); return `<td class="num"><span class="pill ${cls}" title="${txt}">${v.toFixed(1)}</span></td>`; };
+const rowData = {};
+let sortCol = 0, sortDir = 1;
+try { const sv = JSON.parse(localStorage.getItem('rsi-sort')); if (sv) { sortCol = sv.c; sortDir = sv.d; } } catch {}
+function sortVal(t, c){
+  const r = rowData[t];
+  if (c === 0) return t;
+  if (!r || r.err) return null;
+  return c === 1 ? r.last : r.vals[c-2];
+}
+function renderTable(){
+  const list = FAV.slice().sort((a,b) => {
+    const x = sortVal(a, sortCol), y = sortVal(b, sortCol);
+    if (x == null && y == null) return a < b ? -1 : 1;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return (x < y ? -1 : x > y ? 1 : 0) * sortDir || (a < b ? -1 : 1);
+  });
+  $('favs').innerHTML = list.map(t => {
+    const r = rowData[t], name = `<th scope="row"><button type="button" data-t="${t}">${t}</button></th>`;
+    if (!r) return `<tr>${name}<td class="num">…</td><td class="num">…</td><td class="num">…</td><td class="num">…</td></tr>`;
+    if (r.err) return `<tr>${name}<td colspan="4" class="miss">${esc(r.err)}</td></tr>`;
+    return `<tr>${name}<td class="num">${esc(r.last.toFixed(2))}</td>${r.vals.map(cell).join('')}</tr>`;
+  }).join('');
+  document.querySelectorAll('#heads th').forEach((th, i) => {
+    th.setAttribute('aria-sort', i === sortCol ? (sortDir > 0 ? 'ascending' : 'descending') : 'none');
+    th.querySelector('.arr').textContent = i === sortCol ? (sortDir > 0 ? '▲' : '▼') : '';
+  });
+}
+$('heads').addEventListener('click', e => {
+  const b = e.target.closest('button[data-c]'); if (!b) return;
+  const c = +b.dataset.c;
+  if (c === sortCol) sortDir = -sortDir; else { sortCol = c; sortDir = c === 0 ? 1 : -1; }
+  try { localStorage.setItem('rsi-sort', JSON.stringify({c: sortCol, d: sortDir})); } catch {}
+  renderTable();
+});
 async function loadTable(){
-  const body = $('favs');
-  body.innerHTML = FAV.map(t => `<tr data-t="${t}"><th scope="row"><button type="button" data-t="${t}">${t}</button></th><td class="num">…</td><td class="num">…</td><td class="num">…</td><td class="num">…</td></tr>`).join('');
+  for (const t of FAV) delete rowData[t];
+  renderTable();
   $('favtime').textContent = 'Loading…';
   let i = 0;
   const worker = async () => {
     while (i < FAV.length) {
-      const t = FAV[i++], tr = body.querySelector(`tr[data-t="${t}"]`);
+      const t = FAV[i++];
       try {
         const d = await getRSI(t);
-        tr.innerHTML = `<th scope="row"><button type="button" data-t="${t}">${t}</button></th><td class="num">${esc(d.last.toFixed(2))}</td>` + d.tfs.map(x => cell(x.v)).join('');
+        rowData[t] = {last: d.last, vals: d.tfs.map(x => x.v)};
       } catch (e) {
-        tr.innerHTML = `<th scope="row"><button type="button" data-t="${t}">${t}</button></th><td colspan="4" class="miss">${esc((e && e.code === 'tool_error') ? 'No data' : (e && e.message) || 'No data')}</td>`;
+        rowData[t] = {err: (e && e.code === 'tool_error') ? 'No data' : (e && e.message) || 'No data'};
       }
+      renderTable();
     }
   };
   await Promise.all([worker(), worker(), worker()]);
