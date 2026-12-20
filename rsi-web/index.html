@@ -57,7 +57,7 @@ tbody th button{background:none;color:var(--slate);font-weight:700;font-size:16p
   <div class="fhead"><h2>My favorites</h2><span id="favtime" class="when"></span><button type="button" id="refresh">Refresh</button></div>
   <table><thead><tr><th scope="col">Ticker</th><th scope="col" class="num">Price</th><th scope="col" class="num">Hourly</th><th scope="col" class="num">Daily</th><th scope="col" class="num">Weekly</th></tr></thead>
   <tbody id="favs"></tbody></table>
-  <p class="key"><span class="pill over">70+</span> overbought &nbsp; <span class="pill neutral">30–70</span> neutral &nbsp; <span class="pill under">under 30</span> oversold &nbsp;·&nbsp; Tap a ticker for its charts.</p>
+  <p class="key"><span class="pill over">70+</span> overbought &nbsp; <span class="pill neutral">35–70</span> neutral &nbsp; <span class="pill under">under 35</span> oversold &nbsp;·&nbsp; Tap a ticker for its charts.</p>
 </section>
 <h2 class="look">Look up any stock</h2>
 <form id="f">
@@ -67,7 +67,7 @@ tbody th button{background:none;color:var(--slate);font-weight:700;font-size:16p
 </form>
 <div id="status">Loading…</div>
 <div class="grid" id="grid"></div>
-<p class="note">RSI above 70 is often read as overbought, below 30 as oversold. Charts show the last 100 readings; hourly includes before- and after-hours trading.
+<p class="note">RSI above 70 is often read as overbought, below 35 as oversold (green). Charts show the last 100 readings; hourly includes before- and after-hours trading.
 Prices come from your SensaMarket connection. Tip: add a ticker to the link (for example …#TSLA) and bookmark it to open straight to that stock. Not financial advice.</p>
 </main>
 <script>
@@ -99,7 +99,7 @@ function rsi(c){
   }
   return out;
 }
-const label = v => v >= 70 ? ['Overbought','over'] : v <= 30 ? ['Oversold','under'] : ['Neutral','neutral'];
+const label = v => v >= 70 ? ['Overbought','over'] : v < 35 ? ['Oversold','under'] : ['Neutral','neutral'];
 
 function draw(svg){
   const s = svg._s; if (!s || s.length < 2) return;
@@ -107,11 +107,11 @@ function draw(svg){
   const x = i => i/(n-1)*W, y = v => 4 + (100-v)/100*(H-8);
   const pts = s.map((p,i) => x(i).toFixed(1)+','+y(p.v).toFixed(1)).join(' ');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.innerHTML = `<rect x="0" y="${y(70)}" width="${W}" height="${y(30)-y(70)}" fill="var(--bg)" opacity=".6"/>
+  svg.innerHTML = `<rect x="0" y="${y(70)}" width="${W}" height="${y(35)-y(70)}" fill="var(--bg)" opacity=".6"/>
     <line x1="0" x2="${W}" y1="${y(70)}" y2="${y(70)}" stroke="var(--red)" stroke-dasharray="4 3"/>
-    <line x1="0" x2="${W}" y1="${y(30)}" y2="${y(30)}" stroke="var(--green)" stroke-dasharray="4 3"/>
+    <line x1="0" x2="${W}" y1="${y(35)}" y2="${y(35)}" stroke="var(--green)" stroke-dasharray="4 3"/>
     <text x="4" y="${y(70)-4}" font-size="12" fill="var(--mute)">70</text>
-    <text x="4" y="${y(30)+14}" font-size="12" fill="var(--mute)">30</text>
+    <text x="4" y="${y(35)+14}" font-size="12" fill="var(--mute)">35</text>
     <polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
 }
 const ro = new ResizeObserver(es => es.forEach(e => draw(e.target)));
