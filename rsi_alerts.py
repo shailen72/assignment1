@@ -7,7 +7,7 @@ oversold (below 35) since the last check.
 
 State from the last check is kept in alerts/state.json.
 The short alert line (if any) is written to alerts/alert.md, e.g.
-"RSI: TQQQ hourly Overbought, NVDL weekly Oversold".
+"RSI: TQQQ hourly Overbought 77.2, NVDL weekly Oversold 32.7".
 """
 import json
 import os
@@ -59,7 +59,7 @@ def main():
             was = (old.get(t) or {}).get(tf)
             # Alert only on a move INTO a zone, and not on the very first check.
             if was is not None and z in ("Overbought", "Oversold") and z != was:
-                alerts.append(f"{t} {tf} {z}")
+                alerts.append(f"{t} {tf} {z} {v:.1f}")
         time.sleep(0.5)
 
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
