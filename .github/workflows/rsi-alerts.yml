@@ -1,0 +1,45 @@
+name: Hourly RSI alerts
+
+on:
+  schedule:
+    # Weekdays, every hour from 13:35 to 21:35 UTC.
+    # Covers US market hours (9:30am–4pm New York time) in both summer and winter.
+    - cron: "35 13-21 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: rsi-alerts
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check RSI
+        run: python3 rsi_alerts.py
+
+      - name: Send alert (GitHub emails you about new issues)
+        if: hashFiles('alerts/alert.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create \
+            --title "RSI alert $(TZ=America/New_York date '+%b %-d, %-I:%M %p ET')" \
+            --body-file alerts/alert.md \
+            --assignee "${{ github.repository_owner }}"
+
+      - name: Save state for next check
+        run: |
+          git config user.name "rsi-alerts-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add alerts/state.json
+          git diff --cached --quiet || (git commit -m "Update RSI alert state [skip ci]" && git push)

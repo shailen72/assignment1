@@ -1,0 +1,10 @@
+# Tickers checked every hour for RSI alerts (one per line)
+TQQQ
+SOXL
+SPXL
+NVDL
+MSFU
+GGLL
+AMZU
+LYTE
+DRAM
