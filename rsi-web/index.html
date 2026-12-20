@@ -152,7 +152,7 @@ function getRSI(t){
   return p;
 }
 
-const FAV = ['TQQQ','SOXL','SPXL','NVDL','MSFU','GGLL','AMZU'];
+const FAV = ['TQQQ','SOXL','SPXL','NVDL','MSFU','GGLL','AMZU','LYTE','DRAM'];
 const cell = v => { if (v == null) return '<td class="num">—</td>'; const [txt, cls] = label(v); return `<td class="num"><span class="pill ${cls}" title="${txt}">${v.toFixed(1)}</span></td>`; };
 async function loadTable(){
   const body = $('favs');
