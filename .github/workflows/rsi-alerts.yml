@@ -1,10 +1,11 @@
-name: Hourly RSI alerts
+name: RSI alerts (every 2 hours)
 
 on:
   schedule:
-    # Weekdays, every hour from 13:35 to 21:35 UTC.
-    # Covers US market hours (9:30am–4pm New York time) in both summer and winter.
-    - cron: "35 13-21 * * 1-5"
+    # Weekdays, every 2 hours: 14:35, 16:35, 18:35 and 20:35 UTC.
+    # That is 9:35am, 11:35am, 1:35pm, 3:35pm New York time in winter
+    # (one hour later in summer), covering US market hours.
+    - cron: "35 14-20/2 * * 1-5"
   workflow_dispatch: {}
 
 permissions:

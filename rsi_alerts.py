@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hourly RSI alert check.
+"""RSI alert check (run every 2 hours by the GitHub workflow).
 
 Looks up the hourly, daily and weekly RSI (14) of every ticker in watchlist.txt
 and reports any that have just moved INTO overbought (70 or more) or
